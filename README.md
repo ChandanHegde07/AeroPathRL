@@ -2,28 +2,15 @@
 
 ![ ](screenshots/README%20-%201.png)
 
-AeroPath RL is an autonomous drone navigation project using reinforcement learning. The agent is trained to fly from spawn to target in 3D space while avoiding collisions using PPO.
-
-## Table of Contents
-- [Overview](#overview)
-- [Why Reinforcement Learning?](#why-reinforcement-learning)
-- [Features](#features)
-- [Project Structure](#project-structure)
-- [System Architecture](#system-architecture)
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Dashboard](#dashboard)
-- [Configuration](#configuration)
-- [Results & Evaluation](#results--evaluation)
-- [License](#license)
+AeroPath RL is an autonomous drone navigation project that applies reinforcement learning. An agent is trained to fly a drone from a spawn point to a target location in 3D space while avoiding collisions, using Proximal Policy Optimization (PPO).
 
 ## Overview
 
-AeroPath RL implements a complete reinforcement learning pipeline for autonomous drone navigation. The project uses Proximal Policy Optimization (PPO) from Stable-Baselines3 to train an agent that navigates a drone from a spawn position to a target location in 3D space while avoiding obstacles.
+AeroPath RL implements a complete reinforcement learning pipeline for autonomous drone navigation. The agent sees its state through position, velocity, and sensor observations, and learns to produce velocity control actions `(vx, vy, vz)` that guide it to the goal while steering clear of obstacles. The underlying environment models a drone with distance sensors and dynamic obstacles, and the reward function encourages goal reaching while penalizing collisions.
 
 ## Why Reinforcement Learning?
 
-Traditional drone navigation relies on rule-based systems or path planning algorithms (A*, RRT) that require pre-defined maps and explicit obstacle modeling. Reinforcement learning offers:
+Traditional drone navigation relies on rule-based systems or path-planning algorithms (such as A\* or RRT) that require pre-defined maps and explicit obstacle modeling. Reinforcement learning offers a fundamentally different approach:
 
 | Benefit | Description |
 |---------|-------------|
@@ -32,6 +19,22 @@ Traditional drone navigation relies on rule-based systems or path planning algor
 | **Collision Avoidance** | Learns safe navigation through trial and error with reward shaping |
 | **Generalization** | Adapts to different drone configurations and environments |
 
+## How It Works
+
+### Training
+
+The project uses the PPO algorithm from Stable-Baselines3 to train the agent. Training runs across vectorized environments, with each episode starting the drone at a spawn position and requiring it to reach the target. The environment supports configurable difficulty levels (easy, medium, hard) and dynamic obstacles, so the agent must learn robust navigation rather than memorizing a fixed route.
+
+A curriculum-learning approach can be used to progressively increase task difficulty, helping the agent master simpler behaviors before tackling harder ones. Checkpoints are saved throughout training, and the best-performing model is retained automatically.
+
+### Reward Shaping
+
+Navigation quality is driven entirely by the reward function. The drone earns a large positive reward for reaching the goal and a penalty for collisions. Intermediate guidance is provided through reward shaping so the agent learns smooth, efficient paths rather than random exploration.
+
+### Evaluation
+
+After training, separate evaluation episodes measure how well the agent generalizes. The project records trajectory data and summary statistics including success rate, mean reward, collision rate, mean path length, and mean episode length. Evaluation can run a single episode with live trajectory visualization or batch runs across many episodes to gather statistically meaningful metrics.
+
 ## Features
 
 - PPO training pipeline with vectorized environments
@@ -39,208 +42,32 @@ Traditional drone navigation relies on rule-based systems or path planning algor
 - Configurable difficulty levels (easy, medium, hard)
 - Comprehensive reward shaping for goal reaching and collision avoidance
 - Evaluation pipeline for single and batch episodes
-- Model checkpointing and best model saving
+- Model checkpointing and best-model saving
 - TensorBoard integration for training monitoring
-- Rich console logging with progress tracking
-- Trajectory saving and visualization dashboard
+- Detailed console logging with progress tracking
+- Trajectory saving and an interactive results dashboard
 - Live 2D trajectory visualization during evaluation
 - Command-line interface with subcommands
 
 ## Project Structure
 
+The codebase is organized into focused modules:
+
 ```
 AeroPath RL/
-├── agent/
-│   ├── train.py        # Training orchestration
-│   ├── evaluate.py     # Evaluation pipeline
-│   └── model.py        # Policy architecture utilities
-├── environment/
-│   ├── local_env.py    # Custom drone navigation environment
-│   ├── reward_function.py  # Reward computation logic
-│   └── state_processing.py # Observation processing
-├── config/
-│   ├── env_config.py   # Environment parameters
-│   └── training_config.py  # Training hyperparameters
-├── utils/
-│   ├── logger.py       # Training logger (CSV, TensorBoard, Console)
-│   └── visualization.py # Trajectory plotting utilities
-├── models/
-│   └── saved_models/   # Trained model checkpoints
-├── eval_results/       # Evaluation results and trajectories
-├── dashboard.html      # Interactive results visualization
-├── main.py             # CLI entry point
-└── requirements.txt    # Project dependencies
+├── agent/            # Training orchestration and evaluation pipeline
+├── environment/      # Custom drone navigation, reward, and state processing
+├── config/           # Environment and training hyperparameters
+├── utils/            # Logging and visualization utilities
+├── models/           # Trained model checkpoints and final artifacts
+├── eval_results/     # Evaluation statistics and trajectory data
+├── dashboard.html    # Interactive results visualization
+└── main.py           # Command-line entry point
 ```
-
-## System Architecture
-
-```mermaid
-flowchart TD
-    A[main.py CLI] --> B[train command]
-    A --> C[evaluate command]
-    A --> D[info command]
-    A --> E[demo command]
-
-    B --> F[DroneTrainer<br/>agent/train.py]
-    F --> G[DroneNavigationEnv<br/>environment/local_env.py]
-    F --> H[PPO Agent<br/>stable-baselines3]
-    G --> I[Policy Network<br/>MlpPolicy]
-    J[State Processor<br/>environment/state_processing.py] --> G
-    K[Reward Function<br/>environment/reward_function.py] --> G
-    F --> L[Callbacks + Logging<br/>utils/logger.py + TensorBoard]
-    F --> M[Model Artifacts<br/>models/saved_models]
-
-    C --> N[DroneEvaluator<br/>agent/evaluate.py]
-    N --> G
-    N --> O[Episode Stats + Trajectories<br/>eval_results/*.json, *.csv]
-    O --> P[dashboard.html]
-
-    D --> Q[EnvConfig + TrainingConfig<br/>config/env_config.py + config/training_config.py]
-    E --> N
-```
-
-### Core Runtime Data Flow
-
-```text
-+------------------+      +-----------------------------+      +-------------------------+
-| Observation      | ---> | PPO Policy (predict action) | ---> | Env Step (apply action) |
-| (state+sensors)  |      | action = (vx, vy, vz)       |      | + reward computation     |
-+------------------+      +-----------------------------+      +-------------------------+
-          ^                                                                      |
-          |                                                                      v
-          +-------------------- next observation + info + done ------------------+
-```
-
-**Data Flow Steps:**
-1. Environment state is generated by `DroneNavigationEnv` using the local simulator client
-2. `StateProcessor` converts position/velocity/sensor values into normalized observation vectors
-3. PPO policy predicts continuous actions `(vx, vy, vz)`
-4. Environment applies the action, computes reward via `RewardFunction`, and returns `(obs, reward, done, info)`
-5. During training, callbacks track metrics and save checkpoints/best/final models
-6. During evaluation, episode trajectories and summary stats are written to `eval_results/` and visualized in `dashboard.html`
-
-## Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/ChandanHegde07/AeroPathRL.git
-cd AeroPath\ RL
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-## Quick Start
-
-### Show Configuration
-```bash
-python3 main.py info
-```
-
-### Train an Agent
-```bash
-# Default training (1M timesteps, medium difficulty)
-python3 main.py train
-
-# Custom timesteps
-python3 main.py train --timesteps 500000
-
-# Difficulty levels
-python3 main.py train --difficulty easy
-python3 main.py train --difficulty hard
-
-# Resume training from checkpoint
-python3 main.py train --resume models/saved_models/checkpoints/drone_ppo_ckpt_100000.zip
-```
-
-### Evaluate a Trained Agent
-```bash
-# Single episode with live 2D visualization
-python3 main.py evaluate \
-  --model models/saved_models/final_drone_ppo.zip \
-  --mode single \
-  --render2d
-
-# Batch evaluation (100 episodes) and save results
-python3 main.py evaluate \
-  --model models/saved_models/final_drone_ppo.zip \
-  --mode batch \
-  --n 100 \
-  --save \
-  --out_dir eval_results/
-
-# Stochastic evaluation (for exploration analysis)
-python3 main.py evaluate \
-  --model models/saved_models/final_drone_ppo.zip \
-  --mode batch \
-  --stochastic
-```
-
-### Demo Run
-```bash
-python3 main.py demo \
-  --model models/saved_models/final_drone_ppo.zip
-```
-
-## Dashboard
-
-The project includes an interactive HTML dashboard for visualizing training and evaluation results.
-
-**Dashboard Location:** `dashboard.html`
-
-**Data Sources:**
-- `eval_results/eval_stats.json` - Evaluation statistics
-- `eval_results/trajectories.csv` - Episode trajectory data
-- `logs/*.csv` - Training log curves (optional)
-
-**To Run Locally:**
-```bash
-python3 -m http.server
-```
-Then open: `http://localhost:8000/dashboard.html`
-
-## Configuration
-
-### Environment Configuration (`config/env_config.py`)
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `target_position` | Target coordinates (x, y, z) | (30.0, 0.0, -10.0) |
-| `spawn_position` | Starting coordinates (x, y, z) | (0.0, 0.0, -5.0) |
-| `goal_tolerance` | Distance threshold for goal reached | 2.0 m |
-| `max_velocity` | Maximum drone velocity | 5.0 m/s |
-| `num_distance_sensors` | Number of distance sensors | 8 |
-| `sensor_max_range` | Maximum sensor range | 20.0 m |
-| `difficulty_level` | Environment difficulty | "medium" |
-| `dynamic_obstacles` | Enable moving obstacles | True |
-| `reward_goal_reached` | Reward for reaching goal | 200.0 |
-| `reward_collision` | Penalty for collision | -100.0 |
-
-### Training Configuration (`config/training_config.py`)
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `algorithm` | RL algorithm | "PPO" |
-| `learning_rate` | Optimizer learning rate | 3e-4 |
-| `total_timesteps` | Total training steps | 1,000,000 |
-| `n_steps` | Steps per update | 2048 |
-| `batch_size` | Minibatch size | 64 |
-| `n_epochs` | Policy update epochs | 10 |
-| `gamma` | Discount factor | 0.99 |
-| `ent_coef` | Entropy coefficient | 0.01 |
-| `net_arch` | Network architecture | [256, 256] |
-| `n_envs` | Number of parallel environments | 1 |
-| `use_curriculum` | Enable curriculum learning | True |
 
 ## Results & Evaluation
 
-After training, evaluation results are stored in the `eval_results/` directory:
-
-- `eval_stats.json` - Summary statistics (success rate, mean reward, etc.)
-- `trajectories.csv` - Full trajectory data for all evaluation episodes
-- Various PNG visualizations:
-  - Reward curves and components
-  - Sensor heatmaps
-  - 3D trajectory plots
-  - Episode summaries
+Evaluation produces both quantitative metrics and visual output. Summary statistics and full trajectory data are stored under `eval_results/`, along with generated visualizations such as reward curves, sensor heatmaps, and 3D trajectory plots. The interactive dashboard presents these results for quick inspection.
 
 **Key Metrics:**
 - **Success Rate**: Percentage of episodes reaching the target
@@ -256,6 +83,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## Acknowledgments
 
 - Built with [Stable-Baselines3](https://stable-baselines3.readthedocs.io/)
-- Uses [Gymnasium](https://gymnasium.farama.org/) for environment interface
+- Uses [Gymnasium](https://gymnasium.farama.org/) for the environment interface
 - Visualization powered by [Matplotlib](https://matplotlib.org/) and [Plotly](https://plotly.com/)
-
