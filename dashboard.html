@@ -4,551 +4,528 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="AeroPath RL Dashboard — Training and evaluation metrics for drone RL navigation" />
-  <meta name="theme-color" content="#006d77" />
+  <meta name="theme-color" content="#ffffff" />
   <title>AeroPath RL — Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg:       #eef2f9;
-      --panel:    #ffffff;
-      --ink:      #0e1f35;
-      --ink-2:    #253d57;
-      --muted:    #6b7f96;
-      --line:     #dde5f0;
-      --line-2:   #c8d6e8;
-      --accent:   #006d77;
-      --accent-l: #e0f4f5;
-      --accent-2: #ff7550;
-      --accent-3: #2a9d8f;
-      --ok:       #1a7a4a;
-      --ok-l:     #d4f0e4;
-      --danger:   #c1121f;
-      --danger-l: #fde8e9;
-      --amber:    #d97706;
-      --amber-l:  #fef3c7;
-      --radius:   14px;
-      --radius-s: 8px;
-      --shadow:   0 2px 8px rgba(14,31,53,0.06), 0 8px 24px rgba(14,31,53,0.07);
-      --shadow-s: 0 1px 4px rgba(14,31,53,0.06);
-      --font:     'Plus Jakarta Sans', system-ui, sans-serif;
-      --mono:     'JetBrains Mono', ui-monospace, monospace;
-      --transition: 0.2s ease;
+      --bg:             #ffffff;
+      --bg-subtle:      #f7f7f8;
+      --bg-elevated:    #ffffff;
+      --border:         #e5e5e5;
+      --border-strong:  #d1d1d1;
+      --text:           #0d0d0d;
+      --text-2:         #404040;
+      --text-muted:     #6e6e80;
+      --accent:         #10a37f;
+      --accent-hover:   #0e8f6f;
+      --danger:         #ef4146;
+      --warning:        #f5a623;
+      --btn-bg:         #0d0d0d;
+      --btn-text:       #ffffff;
+      --btn-bg-hover:   #2f2f2f;
+      --code-bg:        #0d0d0d;
+      --code-text:      #ececec;
+      --code-muted:     #8e8ea0;
+      --radius-pill:    9999px;
+      --radius-lg:      16px;
+      --radius-md:      12px;
+      --radius-sm:      8px;
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --container: min(1240px, 94vw);
+      --transition: 0.15s ease;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg:       #0a131f;
-        --panel:    #0f1a2a;
-        --ink:      #e2ecf5;
-        --ink-2:    #c2d4e8;
-        --muted:    #7a8fa8;
-        --line:     #1e2d44;
-        --line-2:   #2a3d57;
-        --accent-l: #0e2a30;
-        --ok-l:     #0e261b;
-        --danger-l: #2a0e12;
-        --amber-l:  #2a1f0a;
-        --shadow:   0 2px 8px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
-        --shadow-s: 0 1px 4px rgba(0,0,0,0.25);
+        --bg:             #000000;
+        --bg-subtle:      #0d0d0d;
+        --bg-elevated:    #171717;
+        --border:         #2f2f2f;
+        --border-strong:  #424242;
+        --text:           #ececec;
+        --text-2:         #c5c5d2;
+        --text-muted:     #8e8ea0;
+        --btn-bg:         #ffffff;
+        --btn-text:       #0d0d0d;
+        --btn-bg-hover:   #e5e5e5;
+        --code-bg:        #171717;
       }
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
 
     body {
-      font-family: var(--font);
-      color: var(--ink);
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--text);
       background: var(--bg);
-      background-image:
-        radial-gradient(ellipse 80% 50% at 10% 0%, rgba(0,109,119,0.07) 0%, transparent 60%),
-        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(42,157,143,0.06) 0%, transparent 60%);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.6;
       transition: background var(--transition), color var(--transition);
     }
 
+    .container { width: var(--container); margin: 0 auto; }
+
+    .skip-link {
+      position: absolute; left: -9999px; top: 0; z-index: 100;
+      background: var(--btn-bg); color: var(--btn-text);
+      padding: 10px 18px; border-radius: var(--radius-pill);
+      font-size: 14px; text-decoration: none;
+    }
+    .skip-link:focus { left: 16px; top: 16px; }
+
+    /* ── Top bar ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-row {
+      min-height: 64px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 9px;
+      font-weight: 600; font-size: 1rem; letter-spacing: -0.01em;
+    }
+    .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .nav { display: flex; align-items: center; gap: 4px; }
+    .nav-link {
+      font-size: 14px; color: var(--text-muted); text-decoration: none;
+      padding: 8px 14px; border-radius: var(--radius-pill);
+      transition: color var(--transition), background var(--transition);
+    }
+    .nav-link:hover { color: var(--text); background: var(--bg-subtle); }
+    .nav-link[aria-current="page"] { color: var(--text); font-weight: 500; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none; border-radius: var(--radius-pill);
+      padding: 11px 20px; font-size: 14px; font-weight: 500;
+      font-family: var(--font-sans);
+      border: 1px solid transparent; cursor: pointer; white-space: nowrap;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+    }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn-primary { background: var(--btn-bg); color: var(--btn-text); }
+    .btn-primary:hover { background: var(--btn-bg-hover); }
+    .btn-secondary { background: transparent; color: var(--text); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: var(--bg-subtle); }
+    .nav .btn { padding: 9px 16px; font-size: 13.5px; }
+
     .wrap {
-      width: min(1240px, 96vw);
-      margin: 28px auto 56px;
+      width: var(--container);
+      margin: 0 auto;
+      padding: 44px 0 64px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
     }
 
-    .hero {
-      background: linear-gradient(130deg, #002f3f 0%, #006d77 52%, #2a9d8f 100%);
-      border-radius: calc(var(--radius) + 4px);
-      padding: 30px 32px;
-      box-shadow: 0 4px 24px rgba(0,109,119,0.28);
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 24px;
+    /* ── Page head ── */
+    .page-head { padding: 0 0 10px; }
+    .page-head h1 {
+      margin: 0;
+      font-size: clamp(1.9rem, 4vw, 2.6rem);
+      font-weight: 600; letter-spacing: -0.03em; line-height: 1.1;
+    }
+    .page-head p {
+      margin: 14px 0 0; color: var(--text-muted);
+      font-size: 15.5px; line-height: 1.65; max-width: 720px;
+    }
+    .meta-line {
+      margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 20px;
+      font-family: var(--font-mono); font-size: 12.5px; color: var(--text-muted);
       align-items: center;
     }
-    .hero-text h1 {
-      font-size: clamp(1.3rem, 3vw, 1.9rem);
-      font-weight: 700;
-      color: #fff;
-      letter-spacing: -0.3px;
-      margin-bottom: 8px;
+    .meta-live {
+      display: inline-flex; align-items: center; gap: 8px; color: var(--text-2);
     }
-    .hero-text p {
-      font-size: 14px;
-      line-height: 1.65;
-      color: rgba(255,255,255,0.82);
-      max-width: 600px;
-    }
-    .hero-badge {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
-    }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-family: var(--mono);
-      font-size: 11px;
-      background: rgba(255,255,255,0.12);
-      color: rgba(255,255,255,0.9);
-      border: 1px solid rgba(255,255,255,0.18);
-      white-space: nowrap;
-    }
-    .pill-dot {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 6px #4ade80;
-      animation: blink 2s ease-in-out infinite;
+    .meta-live .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+      animation: pulse 2.2s ease-in-out infinite;
     }
 
-    .kpi-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-    }
+    /* ── KPIs ── */
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     .kpi {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-s);
-      padding: 18px 20px;
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, background var(--transition);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      transition: border-color var(--transition);
     }
-    .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-    .kpi-stripe {
-      position: absolute;
-      top: 0; left: 0;
-      width: 100%; height: 3px;
+    .kpi:hover { border-color: var(--border-strong); }
+    .kpi-label {
+      font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px;
     }
-    .kpi-icon {
-      width: 34px; height: 34px;
-      border-radius: 9px;
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: 10px;
-      font-size: 15px;
+    .kpi-value {
+      font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 600;
+      letter-spacing: -0.02em; line-height: 1; color: var(--text);
+      font-variant-numeric: tabular-nums;
     }
-    .kpi-label { font-size: 11.5px; font-weight: 500; color: var(--muted); letter-spacing: 0.2px; margin-bottom: 4px; }
-    .kpi-value { font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 700; letter-spacing: -0.5px; line-height: 1; color: var(--ink); }
-    .kpi-sub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 6px; }
+    .kpi-sub {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 11.5px;
+      color: var(--text-muted); margin-top: 12px;
+    }
+    .kpi-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 
-    .section-hd {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 4px;
-    }
+    /* ── Section headers ── */
+    .section-hd { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
     .section-hd span {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      color: var(--muted);
-      white-space: nowrap;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text-muted); white-space: nowrap;
     }
-    .section-hd::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--line);
-    }
+    .section-hd::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 
+    /* ── Cards ── */
     .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-s);
-      padding: 20px;
-      transition: box-shadow 0.18s ease, background var(--transition), border-color var(--transition);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      transition: border-color var(--transition), background var(--transition);
     }
-    .card:hover { box-shadow: var(--shadow); }
-
+    .card:hover { border-color: var(--border-strong); }
     .card-hd {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-      gap: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
     }
-    .card-title { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+    .card-title { font-size: 14px; font-weight: 600; color: var(--text-2); }
     .tag {
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 500;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--accent-l);
-      color: var(--accent);
-      border: 1px solid rgba(0,109,119,0.15);
-      flex-shrink: 0;
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: var(--radius-pill);
+      background: var(--bg-subtle); color: var(--text-muted);
+      border: 1px solid var(--border); flex-shrink: 0;
     }
 
     .chart-box {
-      border: 1px solid var(--line);
-      border-radius: var(--radius-s);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
       overflow: hidden;
       min-height: 230px;
-      background: var(--bg);
+      background: var(--bg-subtle);
     }
     .chart-box svg { display: block; width: 100%; }
 
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-top: 12px;
-    }
+    .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
     .legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--muted);
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; color: var(--text-muted);
     }
     .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .toolbar label { font-size: 12px; font-weight: 500; color: var(--muted); }
+    /* ── Toolbar / controls ── */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .toolbar label { font-size: 12.5px; font-weight: 500; color: var(--text-muted); }
 
     select {
-      padding: 6px 10px;
-      border: 1px solid var(--line-2);
-      border-radius: var(--radius-s);
-      font-family: var(--font);
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--ink);
-      background: var(--panel);
-      cursor: pointer;
-      outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      padding: 9px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+      color: var(--text); background: var(--bg);
+      cursor: pointer; outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
     }
-    select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,109,119,0.1); }
-
-    button {
-      padding: 7px 16px;
-      border: 1px solid rgba(0,109,119,0.25);
-      border-radius: var(--radius-s);
-      font-family: var(--font);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--accent);
-      background: var(--accent-l);
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, transform 0.1s;
-    }
-    button:hover { background: #c5ecee; border-color: rgba(0,109,119,0.4); transform: translateY(-1px); }
-    button:active { transform: translateY(0); }
+    select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 
     input[type="file"] {
-      font-family: var(--font);
-      font-size: 12.5px;
-      color: var(--muted);
-      cursor: pointer;
+      font-family: var(--font-sans); font-size: 13px; color: var(--text-muted);
     }
+    input[type="file"]::file-selector-button {
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+      color: var(--text); background: transparent;
+      border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
+      padding: 8px 16px; margin-right: 12px; cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    input[type="file"]::file-selector-button:hover { background: var(--bg-subtle); }
 
+    /* ── Info grid ── */
     .info-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      border: 1px solid var(--line);
-      border-radius: var(--radius-s);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
       overflow: hidden;
+      background: var(--bg);
     }
     .info-cell {
-      padding: 13px 16px;
-      border-right: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      transition: background 0.15s;
-    }
-    .info-cell:hover { background: var(--bg); }
-    .info-cell:nth-child(3n) { border-right: none; }
-    .info-cell:nth-last-child(-n+3) { border-bottom: none; }
-    .info-key { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 5px; }
-    .info-val { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
-    .info-val .hi    { color: var(--accent); }
-    .info-val .pos   { color: var(--ok); font-weight: 500; }
-    .info-val .neg   { color: var(--danger); font-weight: 500; }
-    .info-val .amber { color: var(--amber); }
-
-    .ckpt-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-      gap: 12px;
-    }
-    .ckpt-card {
-      border: 1px solid var(--line);
-      border-radius: var(--radius-s);
       padding: 14px 16px;
-      background: var(--bg);
-      transition: border-color 0.15s, box-shadow 0.15s;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition);
     }
-    .ckpt-card:hover { border-color: var(--line-2); box-shadow: var(--shadow-s); }
-    .ckpt-num { font-family: var(--mono); font-size: 10px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
-    .ckpt-steps { font-family: var(--mono); font-size: 1.35rem; font-weight: 500; color: var(--accent); margin-bottom: 2px; }
-    .ckpt-label { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
-    .ckpt-bar-wrap { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
+    .info-cell:hover { background: var(--bg-subtle); }
+    .info-key {
+      font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 6px;
+    }
+    .info-val { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-2); }
+    .info-val .hi    { color: var(--accent); }
+    .info-val .pos   { color: var(--accent); font-weight: 500; }
+    .info-val .neg   { color: var(--danger); font-weight: 500; }
+    .info-val .amber { color: var(--warning); }
+
+    /* ── Checkpoints ── */
+    .ckpt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .ckpt-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      background: var(--bg-subtle);
+      transition: border-color var(--transition);
+    }
+    .ckpt-card:hover { border-color: var(--border-strong); }
+    .ckpt-num {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+      color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: 0.1em; margin-bottom: 10px;
+    }
+    .ckpt-steps {
+      font-family: var(--font-mono); font-size: 1.4rem; font-weight: 500;
+      color: var(--text); margin-bottom: 2px; font-variant-numeric: tabular-nums;
+    }
+    .ckpt-label { font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px; }
+    .ckpt-bar-wrap { height: 3px; background: var(--border); border-radius: 3px; overflow: hidden; }
     .ckpt-bar {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-3));
-      border-radius: 3px;
-      width: 0;
-      transition: width 1s cubic-bezier(0.34, 1.4, 0.64, 1);
+      height: 100%; background: var(--accent); border-radius: 3px; width: 0;
+      transition: width 0.9s cubic-bezier(0.34, 1.3, 0.64, 1);
     }
 
+    /* ── Notes ── */
     .note {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 12px;
-      padding: 10px 14px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-s);
-      line-height: 1.7;
-      font-family: var(--mono);
+      font-size: 12px; color: var(--text-muted);
+      margin-top: 16px; padding: 12px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      line-height: 1.7; font-family: var(--font-mono);
       overflow-wrap: anywhere;
     }
     .note code {
-      color: var(--accent);
-      background: var(--accent-l);
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 11px;
+      color: var(--text-2); background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 1px 6px; border-radius: 5px; font-size: 11px;
     }
-
-    .note.info {
-      border-left: 3px solid var(--accent);
-    }
+    .note.info { border-left: 3px solid var(--accent); }
 
     .page-footer {
-      margin-top: 16px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      padding: 10px 12px 4px;
-      border-top: 1px solid var(--line);
+      margin-top: 20px; text-align: center; color: var(--text-muted);
+      font-size: 12.5px; padding: 20px 12px 4px; border-top: 1px solid var(--border);
     }
 
-    @keyframes blink {
+    @keyframes pulse {
       0%, 100% { opacity: 1; }
-      50%       { opacity: 0.3; }
+      50%      { opacity: 0.35; }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: none; }
     }
     @keyframes drawPath {
       from { stroke-dashoffset: 4000; }
       to   { stroke-dashoffset: 0; }
     }
-    .anim-path {
-      stroke-dasharray: 4000;
-      stroke-dashoffset: 4000;
-      animation: drawPath 1.4s ease forwards;
-    }
+    .anim-path { stroke-dasharray: 4000; stroke-dashoffset: 4000; animation: drawPath 1.4s ease forwards; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
       .anim-path { stroke-dashoffset: 0; animation: none; }
     }
 
-    @media (max-width: 1100px) {
-      .info-grid { grid-template-columns: repeat(2, 1fr); }
-      .info-cell:nth-child(2n) { border-right: none; }
+    @media (max-width: 1000px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .grid-2  { grid-template-columns: 1fr; }
     }
-    @media (max-width: 980px) {
-      .kpi-row   { grid-template-columns: repeat(2, 1fr); }
-      .grid-2    { grid-template-columns: 1fr; }
-      .grid-3    { grid-template-columns: 1fr; }
-      .info-grid { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 760px) {
+      .topbar-row { min-height: 58px; }
+      .nav-link { padding: 8px 10px; }
+      .wrap { padding: 28px 0 48px; }
+      .card { padding: 18px; }
     }
     @media (max-width: 600px) {
-      .wrap { margin-top: 14px; }
-      .hero { grid-template-columns: 1fr; }
-      .hero-badge { display: none; }
-      .hero { padding: 20px 18px; }
-      .card { padding: 16px; }
+      .topbar-row { flex-direction: column; align-items: flex-start; padding: 12px 0; gap: 10px; }
+      .nav { width: 100%; flex-wrap: wrap; }
+      .nav .btn { margin-left: auto; }
+      .kpi-row { grid-template-columns: 1fr; }
       .card-hd { flex-direction: column; align-items: flex-start; }
       .chart-box { min-height: 200px; }
-      .toolbar { width: 100%; flex-direction: column; }
+      .toolbar { width: 100%; flex-direction: column; align-items: stretch; }
       .toolbar > * { width: 100%; }
-      select, button, input[type="file"] { width: 100%; }
-      .info-grid { grid-template-columns: 1fr; }
-      .info-cell { border-right: none !important; border-bottom: 1px solid var(--line); }
-      .info-cell:last-child { border-bottom: none; }
+      select, .toolbar .btn { width: 100%; }
       .ckpt-grid { grid-template-columns: repeat(2, 1fr); }
     }
-    @media (max-width: 480px) {
-      .kpi-row { grid-template-columns: 1fr; }
+    @media (max-width: 420px) {
       .ckpt-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-<div class="wrap">
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <section class="hero">
-    <div class="hero-text">
-      <h1>AeroPath RL Training Dashboard</h1>
+  <header class="topbar">
+    <div class="container topbar-row">
+      <div class="brand"><span class="brand-dot"></span>AeroPath RL</div>
+      <nav class="nav" aria-label="Main navigation">
+        <a class="nav-link" href="/">Home</a>
+        <a class="nav-link" href="/dashboard.html" aria-current="page">Dashboard</a>
+        <a class="nav-link" href="/simulation3d.html">3D View</a>
+        <a class="btn btn-primary" href="/simulation3d.html">Open 3D View</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap" id="main">
+
+    <section class="page-head">
+      <h1>Training Dashboard</h1>
       <p>PPO-based autonomous drone navigation trained in a local simulator. Tracks goal-reach success, path efficiency, and collision avoidance across evaluation episodes.</p>
-    </div>
-    <div class="hero-badge">
-      <span class="pill"><span class="pill-dot"></span>Live Data</span>
-      <span class="pill">PPO · MLP [256, 256]</span>
-      <span class="pill">γ = 0.99 · 1M steps</span>
-      <span class="pill">Curriculum: On</span>
-    </div>
-  </section>
+      <div class="meta-line">
+        <span class="meta-live"><span class="dot"></span>Live data</span>
+        <span>PPO · MLP [256, 256]</span>
+        <span>γ = 0.99 · 1M steps</span>
+        <span>Curriculum: on</span>
+      </div>
+    </section>
 
-  <div class="kpi-row" id="kpis"></div>
+    <div class="kpi-row" id="kpis"></div>
 
-  <div class="section-hd"><span>Performance Curves</span></div>
-  <div class="grid-2">
-    <article class="card">
-      <div class="card-hd">
-        <span class="card-title">Episode Return</span>
-        <span class="tag">EVAL</span>
-      </div>
-      <div class="chart-box" id="episode-return-chart"></div>
-      <div class="legend">
-        <span><i class="dot" style="background:#006d77"></i>Episode reward</span>
-        <span><i class="dot" style="background:#ff7550"></i>10-ep moving avg</span>
-      </div>
-    </article>
-    <article class="card">
-      <div class="card-hd">
-        <span class="card-title">Episode Length</span>
-        <span class="tag">STEPS</span>
-      </div>
-      <div class="chart-box" id="episode-steps-chart"></div>
-      <div class="legend">
-        <span><i class="dot" style="background:#2a9d8f"></i>Steps per episode</span>
-      </div>
-    </article>
-  </div>
-
-  <div class="section-hd"><span>Episode Inspector</span></div>
-  <div class="grid-2">
-    <article class="card">
-      <div class="card-hd">
-        <span class="card-title" id="step-reward-title">Reward Per Step</span>
-        <div class="toolbar" style="margin:0;">
-          <label for="episode-select">Episode</label>
-          <select id="episode-select"></select>
+    <div class="section-hd"><span>Performance Curves</span></div>
+    <div class="grid-2">
+      <article class="card">
+        <div class="card-hd">
+          <span class="card-title">Episode Return</span>
+          <span class="tag">Eval</span>
         </div>
-      </div>
-      <div class="chart-box" id="step-reward-chart"></div>
-      <p class="note" id="episode-meta">Select an episode to inspect per-step reward and trajectory.</p>
-    </article>
+        <div class="chart-box" id="episode-return-chart"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--accent)"></i>Episode reward</span>
+          <span><i class="dot" style="background:var(--text-muted)"></i>10-ep moving avg</span>
+        </div>
+      </article>
+      <article class="card">
+        <div class="card-hd">
+          <span class="card-title">Episode Length</span>
+          <span class="tag">Steps</span>
+        </div>
+        <div class="chart-box" id="episode-steps-chart"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--text-2)"></i>Steps per episode</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="section-hd"><span>Episode Inspector</span></div>
+    <div class="grid-2">
+      <article class="card">
+        <div class="card-hd">
+          <span class="card-title" id="step-reward-title">Reward Per Step</span>
+          <div class="toolbar" style="margin:0;">
+            <label for="episode-select">Episode</label>
+            <select id="episode-select"></select>
+          </div>
+        </div>
+        <div class="chart-box" id="step-reward-chart"></div>
+        <p class="note" id="episode-meta">Select an episode to inspect per-step reward and trajectory.</p>
+      </article>
+      <article class="card">
+        <div class="card-hd">
+          <span class="card-title" id="trajectory-title">Trajectory — X / Z Plane</span>
+          <span class="tag">NED</span>
+        </div>
+        <div class="chart-box" id="trajectory-chart"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--accent)"></i>Path</span>
+          <span><i class="dot" style="background:var(--accent)"></i>Target</span>
+          <span><i class="dot" style="background:var(--danger)"></i>Spawn</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="section-hd"><span>Training Checkpoints</span></div>
     <article class="card">
       <div class="card-hd">
-        <span class="card-title" id="trajectory-title">Trajectory — X / Z Plane</span>
-        <span class="tag">NED</span>
+        <span class="card-title">Checkpoint Progress</span>
+        <span class="tag" id="ckpt-tag">0 SAVED</span>
       </div>
-      <div class="chart-box" id="trajectory-chart"></div>
-      <div class="legend">
-        <span><i class="dot" style="background:#006d77"></i>Path</span>
-        <span><i class="dot" style="background:#1a7a4a"></i>Target</span>
-        <span><i class="dot" style="background:#c1121f"></i>Spawn</span>
-      </div>
+      <div class="ckpt-grid" id="ckpt-grid"></div>
+      <p class="note" id="checkpoint-note"></p>
     </article>
+
+    <div class="section-hd"><span>System Parameters</span></div>
+    <article class="card">
+      <div class="card-hd">
+        <span class="card-title">Configuration Reference</span>
+      </div>
+      <div class="info-grid">
+        <div class="info-cell"><div class="info-key">Algorithm</div><div class="info-val"><span class="hi">PPO</span> · MlpPolicy</div></div>
+        <div class="info-cell"><div class="info-key">Network</div><div class="info-val"><span class="hi">[256, 256]</span> tanh</div></div>
+        <div class="info-cell"><div class="info-key">Timesteps</div><div class="info-val"><span class="amber">1,000,000</span></div></div>
+        <div class="info-cell"><div class="info-key">Parallel Envs</div><div class="info-val">1</div></div>
+        <div class="info-cell"><div class="info-key">Gamma / GAE-λ</div><div class="info-val"><span class="hi">0.99</span> / 0.95</div></div>
+        <div class="info-cell"><div class="info-key">Learning Rate</div><div class="info-val">3e-4</div></div>
+        <div class="info-cell"><div class="info-key">Batch / Epochs</div><div class="info-val">64 / 10</div></div>
+        <div class="info-cell"><div class="info-key">Eval / Save Freq</div><div class="info-val">10,000 / 50,000</div></div>
+        <div class="info-cell"><div class="info-key">Curriculum</div><div class="info-val"><span class="hi">On</span> · 3 stages</div></div>
+        <div class="info-cell"><div class="info-key">Spawn Position</div><div class="info-val">(0.0, 0.0, −5.0)</div></div>
+        <div class="info-cell"><div class="info-key">Target Position</div><div class="info-val"><span class="hi">(30.0, 0.0, −10.0)</span></div></div>
+        <div class="info-cell"><div class="info-key">Episode Max Steps</div><div class="info-val">500</div></div>
+        <div class="info-cell"><div class="info-key">Step / Action Δt</div><div class="info-val">0.1s / 0.1s</div></div>
+        <div class="info-cell"><div class="info-key">Goal Tolerance</div><div class="info-val">2.0 m</div></div>
+        <div class="info-cell"><div class="info-key">Max Velocity</div><div class="info-val">5.0 m/s per axis</div></div>
+        <div class="info-cell"><div class="info-key">Distance Sensors</div><div class="info-val">8 (max 20.0 m)</div></div>
+        <div class="info-cell"><div class="info-key">Flight Bounds</div><div class="info-val">±60, ±60, ±30</div></div>
+        <div class="info-cell"><div class="info-key">Observation Dim</div><div class="info-val">18</div></div>
+        <div class="info-cell"><div class="info-key">Reward — Goal</div><div class="info-val"><span class="pos">+200.0</span></div></div>
+        <div class="info-cell"><div class="info-key">Reward — Collision</div><div class="info-val"><span class="neg">−100.0</span></div></div>
+        <div class="info-cell"><div class="info-key">Reward — Step Penalty</div><div class="info-val"><span class="neg">−0.1</span></div></div>
+        <div class="info-cell"><div class="info-key">Reward — Progress Scale</div><div class="info-val"><span class="hi">5.0</span></div></div>
+        <div class="info-cell"><div class="info-key">Action Space</div><div class="info-val">Continuous [−1,1]³</div></div>
+        <div class="info-cell"><div class="info-key">Seed</div><div class="info-val">42</div></div>
+      </div>
+      <p class="note">
+        Data files: <code>eval_results/eval_stats.json</code> · <code>eval_results/trajectories.csv</code> · <code>logs/*.csv</code>
+        — Serve locally: <code>python3 -m http.server</code> → <code>http://localhost:8000/dashboard.html</code>
+      </p>
+    </article>
+
+    <div class="section-hd"><span>Training Log Upload</span></div>
+    <article class="card">
+      <div class="card-hd">
+        <span class="card-title">CSV Training Metrics</span>
+        <span class="tag">Live</span>
+      </div>
+      <div class="toolbar">
+        <input type="file" id="train-log-input" accept=".csv" multiple />
+        <button id="load-default-logs" class="btn btn-secondary" type="button">↺ Load Default Logs</button>
+      </div>
+      <div class="chart-box" id="training-log-chart"></div>
+      <p class="note" id="training-log-note">No training log loaded — upload a CSV or click Load Default Logs.</p>
+    </article>
+
+    <footer class="page-footer">
+      Data shown in this dashboard is from trained model outputs and evaluation logs generated by this project.
+    </footer>
+
   </div>
-
-  <div class="section-hd"><span>Training Checkpoints</span></div>
-  <article class="card">
-    <div class="card-hd">
-      <span class="card-title">Checkpoint Progress</span>
-      <span class="tag" id="ckpt-tag">0 SAVED</span>
-    </div>
-    <div class="ckpt-grid" id="ckpt-grid"></div>
-    <p class="note" id="checkpoint-note"></p>
-  </article>
-
-  <div class="section-hd"><span>System Parameters</span></div>
-  <article class="card">
-    <div class="card-hd">
-      <span class="card-title">Configuration Reference</span>
-    </div>
-    <div class="info-grid">
-      <div class="info-cell"><div class="info-key">Algorithm</div><div class="info-val"><span class="hi">PPO</span> · MlpPolicy</div></div>
-      <div class="info-cell"><div class="info-key">Network</div><div class="info-val"><span class="hi">[256, 256]</span> tanh</div></div>
-      <div class="info-cell"><div class="info-key">Timesteps</div><div class="info-val"><span class="amber">1,000,000</span></div></div>
-      <div class="info-cell"><div class="info-key">Parallel Envs</div><div class="info-val">1</div></div>
-      <div class="info-cell"><div class="info-key">Gamma / GAE-λ</div><div class="info-val"><span class="hi">0.99</span> / 0.95</div></div>
-      <div class="info-cell"><div class="info-key">Learning Rate</div><div class="info-val">3e-4</div></div>
-      <div class="info-cell"><div class="info-key">Batch / Epochs</div><div class="info-val">64 / 10</div></div>
-      <div class="info-cell"><div class="info-key">Eval / Save Freq</div><div class="info-val">10,000 / 50,000</div></div>
-      <div class="info-cell"><div class="info-key">Curriculum</div><div class="info-val"><span class="hi">On</span> · 3 stages</div></div>
-      <div class="info-cell"><div class="info-key">Spawn Position</div><div class="info-val">(0.0, 0.0, −5.0)</div></div>
-      <div class="info-cell"><div class="info-key">Target Position</div><div class="info-val"><span class="hi">(30.0, 0.0, −10.0)</span></div></div>
-      <div class="info-cell"><div class="info-key">Episode Max Steps</div><div class="info-val">500</div></div>
-      <div class="info-cell"><div class="info-key">Step / Action Δt</div><div class="info-val">0.1s / 0.1s</div></div>
-      <div class="info-cell"><div class="info-key">Goal Tolerance</div><div class="info-val">2.0 m</div></div>
-      <div class="info-cell"><div class="info-key">Max Velocity</div><div class="info-val">5.0 m/s per axis</div></div>
-      <div class="info-cell"><div class="info-key">Distance Sensors</div><div class="info-val">8 (max 20.0 m)</div></div>
-      <div class="info-cell"><div class="info-key">Flight Bounds</div><div class="info-val">±60, ±60, ±30</div></div>
-      <div class="info-cell"><div class="info-key">Observation Dim</div><div class="info-val">18</div></div>
-      <div class="info-cell"><div class="info-key">Reward — Goal</div><div class="info-val"><span class="pos">+200.0</span></div></div>
-      <div class="info-cell"><div class="info-key">Reward — Collision</div><div class="info-val"><span class="neg">−100.0</span></div></div>
-      <div class="info-cell"><div class="info-key">Reward — Step Penalty</div><div class="info-val"><span class="neg">−0.1</span></div></div>
-      <div class="info-cell"><div class="info-key">Reward — Progress Scale</div><div class="info-val"><span class="hi">5.0</span></div></div>
-      <div class="info-cell"><div class="info-key">Action Space</div><div class="info-val">Continuous [−1,1]³</div></div>
-      <div class="info-cell"><div class="info-key">Seed</div><div class="info-val">42</div></div>
-    </div>
-    <p class="note">
-      Data files: <code>eval_results/eval_stats.json</code> · <code>eval_results/trajectories.csv</code> · <code>logs/*.csv</code>
-      — Serve locally: <code>python3 -m http.server</code> → <code>http://localhost:8000/dashboard.html</code>
-    </p>
-  </article>
-
-  <div class="section-hd"><span>Training Log Upload</span></div>
-  <article class="card">
-    <div class="card-hd">
-      <span class="card-title">CSV Training Metrics</span>
-      <span class="tag">LIVE</span>
-    </div>
-    <div class="toolbar">
-      <input type="file" id="train-log-input" accept=".csv" multiple />
-      <button id="load-default-logs">↺ Load Default Logs</button>
-    </div>
-    <div class="chart-box" id="training-log-chart"></div>
-    <p class="note" id="training-log-note">No training log loaded — upload a CSV or click Load Default Logs.</p>
-  </article>
-
-  <footer class="page-footer">
-    Data shown in this dashboard is from trained model outputs and evaluation logs generated by this project.
-  </footer>
-
-</div>
 <script>
 /* ─── DATA ─── */
 const FALLBACK = {
@@ -561,6 +538,15 @@ const CKPT_STEPS = [50000, 100000, 150000, 200000, 250000, 300000, 350000, 40000
 const LOG_FILES  = ["logs/run_1774752272.csv", "logs/run_1774752365.csv"];
 const TARGET     = { x: 30.0, z: -10.0 };
 const SPAWN      = { x: 0.0,  z: -5.0  };
+
+/* ─── THEME-AWARE CHART COLORS ─── */
+const CHART = {
+  primary:   "var(--accent)",
+  average:   "var(--text-muted)",
+  secondary: "var(--text-2)",
+  target:    "var(--accent)",
+  spawn:     "var(--danger)",
+};
 
 /* ─── UTILS ─── */
 const ma = (arr, w) => arr.map((_, i) => {
@@ -605,8 +591,8 @@ function buildSVG({
   const all = [...lines.flatMap(l => l.d), ...pts];
   if (!all.length) return `<svg viewBox="0 0 ${W} ${H}">
     <rect width="${W}" height="${H}" fill="transparent"/>
-    <text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#9fb0c4" font-size="13"
-      font-family="'Plus Jakarta Sans',sans-serif">No data available</text></svg>`;
+    <text x="${W/2}" y="${H/2}" text-anchor="middle" style="fill:var(--text-muted)" font-size="13"
+      font-family="'Inter',sans-serif">No data available</text></svg>`;
 
   const xs = all.map(p => p.x), ys = all.map(p => p.y);
   const [x0, x1] = xDomain ?? [Math.min(...xs), Math.max(...xs)];
@@ -619,16 +605,16 @@ function buildSVG({
 
   for (let i = 0; i <= 4; i++) {
     const yv = y0 + ((y1 - y0) / 4) * i, yp = sy(yv);
-    g += `<line x1="${P.l}" y1="${yp.toFixed(1)}" x2="${P.l+w}" y2="${yp.toFixed(1)}" stroke="${i===0?'var(--line-2)':'var(--line)'}" stroke-width="${i===0?1.5:1}"/>`;
-    g += `<text x="${P.l-6}" y="${(yp+4).toFixed(1)}" text-anchor="end" fill="#9fb0c4" font-size="9.5" font-family="'JetBrains Mono',monospace">${fmt(yv)}</text>`;
+    g += `<line x1="${P.l}" y1="${yp.toFixed(1)}" x2="${P.l+w}" y2="${yp.toFixed(1)}" style="stroke:${i===0?'var(--border-strong)':'var(--border)'}" stroke-width="${i===0?1.5:1}"/>`;
+    g += `<text x="${P.l-6}" y="${(yp+4).toFixed(1)}" text-anchor="end" style="fill:var(--text-muted)" font-size="9.5" font-family="'JetBrains Mono',monospace">${fmt(yv)}</text>`;
   }
   for (let i = 0; i <= 5; i++) {
     const xv = x0 + ((x1 - x0) / 5) * i, xp = sx(xv);
-    g += `<line x1="${xp.toFixed(1)}" y1="${P.t}" x2="${xp.toFixed(1)}" y2="${P.t+h}" stroke="var(--line)" stroke-width="1"/>`;
-    g += `<text x="${xp.toFixed(1)}" y="${P.t+h+18}" text-anchor="middle" fill="#9fb0c4" font-size="9.5" font-family="'JetBrains Mono',monospace">${xv.toFixed(xv%1===0?0:1)}</text>`;
+    g += `<line x1="${xp.toFixed(1)}" y1="${P.t}" x2="${xp.toFixed(1)}" y2="${P.t+h}" style="stroke:var(--border)" stroke-width="1"/>`;
+    g += `<text x="${xp.toFixed(1)}" y="${P.t+h+18}" text-anchor="middle" style="fill:var(--text-muted)" font-size="9.5" font-family="'JetBrains Mono',monospace">${xv.toFixed(xv%1===0?0:1)}</text>`;
   }
-  g += `<rect x="${P.l}" y="${P.t}" width="${w}" height="${h}" fill="none" stroke="var(--line)" rx="2"/>`;
-  g += `<text x="${P.l+w/2}" y="${H-4}" text-anchor="middle" fill="#9fb0c4" font-size="11" font-family="'Plus Jakarta Sans',sans-serif">${xLbl}</text>`;
+  g += `<rect x="${P.l}" y="${P.t}" width="${w}" height="${h}" fill="none" style="stroke:var(--border)" rx="2"/>`;
+  g += `<text x="${P.l+w/2}" y="${H-4}" text-anchor="middle" style="fill:var(--text-muted)" font-size="11" font-family="'Inter',sans-serif">${xLbl}</text>`;
 
   lines.forEach(line => {
     if (!line.fill || line.d.length < 2) return;
@@ -637,8 +623,8 @@ function buildSVG({
       + ` L${sx(line.d[line.d.length-1].x).toFixed(1)},${baseY.toFixed(1)} L${sx(line.d[0].x).toFixed(1)},${baseY.toFixed(1)} Z`;
     const id = 'ag' + Math.random().toString(36).slice(2,7);
     g += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${line.c}" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="${line.c}" stop-opacity="0.02"/>
+      <stop offset="0%" style="stop-color:${line.c};stop-opacity:0.16"/>
+      <stop offset="100%" style="stop-color:${line.c};stop-opacity:0.02"/>
     </linearGradient></defs><path d="${area}" fill="url(#${id})"/>`;
   });
 
@@ -646,12 +632,12 @@ function buildSVG({
     if (line.d.length < 2) return;
     const d = line.d.map((p,i) => `${i===0?'M':'L'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
     const an = animate ? `class="anim-path" style="animation-delay:${idx*0.22}s"` : '';
-    g += `<path d="${d}" fill="none" stroke="${line.c}" stroke-width="${line.w||2}" stroke-linecap="round" stroke-linejoin="round" opacity="${line.o||1}" ${an}/>`;
+    g += `<path d="${d}" fill="none" style="stroke:${line.c}" stroke-width="${line.w||2}" stroke-linecap="round" stroke-linejoin="round" opacity="${line.o||1}" ${an}/>`;
   });
 
   pts.forEach(p => {
-    g += `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="6.5" fill="${p.c}" opacity="0.92"/>`;
-    g += `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="11" fill="none" stroke="${p.c}" stroke-width="1.5" opacity="0.28"/>`;
+    g += `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="6.5" style="fill:${p.c}" opacity="0.92"/>`;
+    g += `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="11" fill="none" style="stroke:${p.c}" stroke-width="1.5" opacity="0.28"/>`;
   });
 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${xLbl} chart">${g}</svg>`;
@@ -673,18 +659,16 @@ window.addEventListener("resize", debouncedRedraw);
 /* ─── KPIs ─── */
 function renderKPIs(s) {
   const items = [
-    { lbl:"Success Rate",   val: s.success_rate   != null ? `${(s.success_rate*100).toFixed(1)}%` : "—",  sub:`${s.n_episodes??'—'} episodes`,           stripe:"linear-gradient(90deg,#1a7a4a,#2a9d8f)", icon:"✈", iBg:"var(--ok-l)", iC:"var(--ok)" },
-    { lbl:"Mean Reward",    val: s.mean_reward     != null ? s.mean_reward.toFixed(1) : "—",                sub:`σ = ${s.std_reward?.toFixed(3)??'—'}`,    stripe:"linear-gradient(90deg,#006d77,#2a9d8f)", icon:"◎", iBg:"var(--accent-l)", iC:"var(--accent)" },
-    { lbl:"Collision Rate", val: s.collision_rate  != null ? `${(s.collision_rate*100).toFixed(1)}%` : "—", sub:`min ${s.min_reward?.toFixed(1)??'—'}`,    stripe:"linear-gradient(90deg,#c1121f,#ff7550)", icon:"⚠", iBg:"var(--danger-l)", iC:"var(--danger)" },
-    { lbl:"Mean Steps",     val: s.mean_steps      != null ? s.mean_steps.toFixed(0) : "—",                sub:`path ${s.mean_path_length?.toFixed(1)??'—'} m`, stripe:"linear-gradient(90deg,#d97706,#f59e0b)", icon:"⏱", iBg:"var(--amber-l)", iC:"var(--amber)" },
+    { lbl:"Success Rate",   val: s.success_rate   != null ? `${(s.success_rate*100).toFixed(1)}%` : "—",  sub:`${s.n_episodes??'—'} episodes`,              dot:"var(--accent)"  },
+    { lbl:"Mean Reward",    val: s.mean_reward     != null ? s.mean_reward.toFixed(1) : "—",                sub:`σ = ${s.std_reward?.toFixed(3)??'—'}`,       dot:"var(--accent)"  },
+    { lbl:"Collision Rate", val: s.collision_rate  != null ? `${(s.collision_rate*100).toFixed(1)}%` : "—", sub:`min ${s.min_reward?.toFixed(1)??'—'}`,       dot:"var(--danger)"  },
+    { lbl:"Mean Steps",     val: s.mean_steps      != null ? s.mean_steps.toFixed(0) : "—",                sub:`path ${s.mean_path_length?.toFixed(1)??'—'} m`, dot:"var(--warning)" },
   ];
   document.getElementById("kpis").innerHTML = items.map((it, i) => `
-    <article class="kpi" style="animation:fadeUp 0.4s ${i*0.07}s ease both">
-      <div class="kpi-stripe" style="background:${it.stripe}"></div>
-      <div class="kpi-icon" style="background:${it.iBg};color:${it.iC}">${it.icon}</div>
+    <article class="kpi" style="animation:fadeUp 0.4s ${i*0.06}s ease both">
       <div class="kpi-label">${it.lbl}</div>
       <div class="kpi-value">${it.val}</div>
-      <div class="kpi-sub">${it.sub}</div>
+      <div class="kpi-sub"><span class="kpi-dot" style="background:${it.dot}"></span>${it.sub}</div>
     </article>`).join("");
 }
 
@@ -696,12 +680,12 @@ function renderEpCharts(eps) {
 
   document.getElementById("episode-return-chart").innerHTML = buildSVG({
     lines: [
-      { d: ret, c: "#006d77", w: 1.5, fill: true, o: 0.7 },
-      { d: mav, c: "#ff7550", w: 2.5 }
+      { d: ret, c: CHART.primary, w: 1.5, fill: true, o: 0.7 },
+      { d: mav, c: CHART.average, w: 2.5 }
     ], xLbl: "Episode", animate: true
   });
   document.getElementById("episode-steps-chart").innerHTML = buildSVG({
-    lines: [{ d: step, c: "#2a9d8f", fill: true }],
+    lines: [{ d: step, c: CHART.secondary, fill: true }],
     xLbl: "Episode", animate: true
   });
 }
@@ -743,16 +727,16 @@ function renderEpSelect(eps) {
     const epReturn = rwd.reduce((a, p) => a + p.y, 0);
 
     document.getElementById("step-reward-chart").innerHTML = buildSVG({
-      lines: [{ d: rwd, c: "#006d77", fill: true }],
+      lines: [{ d: rwd, c: CHART.primary, fill: true }],
       xLbl: "Step",
       yDomain: [rewardMin, rewardMax],
       animate: true,
     });
     document.getElementById("trajectory-chart").innerHTML = buildSVG({
-      lines: [{ d: traj, c: "#006d77", w: 2 }],
+      lines: [{ d: traj, c: CHART.primary, w: 2 }],
       pts: [
-        { x: TARGET.x, y: TARGET.z, c: "#1a7a4a" },
-        { x: SPAWN.x, y: SPAWN.z, c: "#c1121f" },
+        { x: TARGET.x, y: TARGET.z, c: CHART.target },
+        { x: SPAWN.x, y: SPAWN.z, c: CHART.spawn },
       ],
       xLbl: "X (m)",
       xDomain: [trajXMin, trajXMax],
@@ -805,7 +789,7 @@ function renderLogs(rows) {
   const d   = rows.map(r => ({ x: +r[xk], y: +r[rk] })).filter(p => isFinite(p.x) && isFinite(p.y));
   note.textContent = `▸ ${d.length} rows loaded · x = ${xk} · y = ${rk}`;
   document.getElementById("training-log-chart").innerHTML = buildSVG({
-    lines: [{ d, c: "#ff7550", fill: true }], xLbl: xk.toUpperCase(), animate: true
+    lines: [{ d, c: CHART.primary, fill: true }], xLbl: xk.toUpperCase(), animate: true
   });
 }
 
