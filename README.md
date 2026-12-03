@@ -76,6 +76,17 @@ Evaluation produces both quantitative metrics and visual output. Summary statist
 - **Mean Path Length**: Average distance traveled per episode
 - **Mean Steps**: Average episode length in steps
 
+## Quality Assurance
+
+This project includes a repeatable QA baseline for the simulator: automated regression tests, a CI quality gate, and test documentation focused on safety, reproducibility, observations, actions, and reward behavior.
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+See the [QA test plan](docs/QA_TEST_PLAN.md) for scope, risk-based scenarios, execution criteria, and exploratory testing. The [bug report template](docs/BUG_REPORT_TEMPLATE.md) records reproducible defects with seeds and trajectory evidence.
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

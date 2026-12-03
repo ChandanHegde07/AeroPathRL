@@ -217,6 +217,16 @@ class DroneNavigationEnv(gym.Env):
         self,
         action: np.ndarray,
     ) -> Tuple[np.ndarray, float, bool, bool, Dict]:
+        action = np.asarray(action, dtype=np.float32)
+        if action.shape != self.action_space.shape:
+            raise ValueError(
+                f"Action must have shape {self.action_space.shape}, got {action.shape}."
+            )
+        if not np.all(np.isfinite(action)):
+            raise ValueError("Action values must be finite.")
+        # Gymnasium actions are bounded. Clipping keeps the local simulator
+        # safe when a caller supplies an unscaled controller output.
+        action = np.clip(action, self.action_space.low, self.action_space.high)
         vx, vy, vz = (action * self.cfg.max_velocity).tolist()
 
         wind = self._rng.normal(0.0, self._difficulty["wind_sigma"], size=3)
