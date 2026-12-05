@@ -16,4 +16,4 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Run regression suite
-        run: pytest --cov=environment --cov-report=term-missing
+        run: python -m pytest --cov=environment --cov-report=term-missing
